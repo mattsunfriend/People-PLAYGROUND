@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>People Playground // Physics Testing Chamber</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-dark: #0e1013;
+            --grid-minor: #15181d;
+            --grid-major: #1e222a;
+            --panel-bg: rgba(18, 21, 26, 0.92);
+            --panel-border: #2a303c;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        #top-bar {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            z-index: 20;
+            max-width: 96vw;
+            overflow-x: auto;
+        }
+
+        #top-bar::-webkit-scrollbar {
+            height: 4px;
+        }
+        #top-bar::-webkit-scrollbar-thumb {
+            background: var(--panel-border);
+            border-radius: 4px;
+        }
+
+        .brand-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .brand-dot.paused {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+        }
+
+        .divider {
+            width: 1px;
+            height: 22px;
+            background: var(--panel-border);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .ctrl-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--accent);
+            color: #93c5fd;
+        }
+
+        .ctrl-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--danger);
+            color: #fca5a5;
+        }
+
+        #left-toolbar {
+            position: absolute;
+            top: 72px;
+            left: 12px;
+            bottom: 36px;
+            width: 185px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 10px;
+            z-index: 20;
+            overflow-y: auto;
+        }
+
+        #left-toolbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        #left-toolbar::-webkit-scrollbar-thumb {
+            background: var(--panel-border);
+            border-radius: 4px;
+        }
+
+        .tool-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            padding: 2px 6px;
+        }
+
+        .tool-btn {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            padding: 7px 9px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            border-radius: 7px;
+            color: #cbd5e1;
+            font-size: 12.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+
+        .tool-btn.active {
+            background: rgba(59, 130, 246, 0.22);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: inset 0 0 12px rgba(59, 130, 246, 0.15);
+        }
+
+        .tool-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            opacity: 0.85;
+        }
+
+        .tool-btn.active svg {
+            opacity: 1;
+            color: #60a5fa;
+        }
+
+        .shortcut-hint {
+            margin-left: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        #hud-status {
+            position: absolute;
+            top: 72px;
+            right: 14px;
+            background: rgba(18, 21, 26, 0.78);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #94a3b8;
+            pointer-events: none;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            text-align: right;
+        }
+
+        #hud-status span strong {
+            color: #e2e8f0;
+        }
+
+        #toast-msg {
+            position: absolute;
+            bottom: 42px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid #334155;
+            color: #f8fafc;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 30;
+        }
+
+        #toast-msg.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #footer-credit {
+            position: absolute;
+            bottom: 8px;
+            right: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            color: rgba(148, 163, 184, 0.45);
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        @media (max-width: 768px) {
+            #left-toolbar {
+                top: auto;
+                bottom: 28px;
+                left: 8px;
+                right: 8px;
+                width: auto;
+                height: auto;
+                max-height: 110px;
+                flex-direction: row;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 6px;
+            }
+            .tool-section {
+                flex-direction: row;
+                align-items: center;
+            }
+            .section-title, .shortcut-hint {
+                display: none;
+            }
+            .tool-btn {
+                width: auto;
+                white-space: nowrap;
+                padding: 6px 10px;
+            }
+            #hud-status {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="simCanvas"></canvas>
+
+        <div id="top-bar">
+            <div class="brand-badge">
+                <div class="brand-dot" id="sim-dot"></div>
+                <span>CHAMBER // 09</span>
+            </div>
+            <div class="divider"></div>
+            <button class="ctrl-btn active" id="btn-play" title="Spacebar">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span id="play-label">Running</span>
+            </button>
+            <button class="ctrl-btn" id="btn-slowmo" title="Toggle 0.25x Slow Motion (G)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Slow-Mo</span>
+            </button>
+            <button class="ctrl-btn" id="btn-gravity" title="Cycle Gravity">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18m0 0l-5-5m5 5l5-5"/></svg>
+                <span id="grav-label">Gravity: Normal</span>
+            </button>
+            <button class="ctrl-btn active" id="btn-blood" title="Toggle Gore & Effects">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                <span id="blood-label">Gore: ON</span>
+            </button>
+            <div class="divider"></div>
+            <button class="ctrl-btn danger" id="btn-clear" title="Clear Chamber (C)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Clear All</span>
+            </button>
+        </div>
+
+        <div id="left-toolbar">
+            <div class="tool-section">
+                <div class="section-title">Interaction</div>
+                <button class="tool-btn active" data-tool="grab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+                    <span>Grab / Drag</span>
+                    <span class="shortcut-hint">1</span>
+                </button>
+                <button class="tool-btn" data-tool="activate">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span>Activate / Shock</span>
+                    <span class="shortcut-hint">2</span>
+                </button>
+                <button class="tool-btn" data-tool="weld">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Weld / Pin</span>
+                    <span class="shortcut-hint">3</span>
+                </button>
+                <button class="tool-btn" data-tool="freeze">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+                    <span>Freeze Ray</span>
+                    <span class="shortcut-hint">4</span>
+                </button>
+                <button class="tool-btn" data-tool="delete">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <span>Delete / Erase</span>
+                    <span class="shortcut-hint">X</span>
+                </button>
+            </div>
+
+            <div class="tool-section">
+                <div class="section-title">Weapons</div>
+                <button class="tool-btn" data-tool="pistol">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15l3 3v3h-5l-2 6H9l1-6H3V7z"/></svg>
+                    <span>Pistol (9mm)</span>
+                    <span class="shortcut-hint">5</span>
+                </button>
+                <button class="tool-btn" data-tool="shotgun">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h19v3h-6l-2 5H8l1-5H2V9z"/><line x1="14" y1="7" x2="21" y2="7"/></svg>
+                    <span>Shotgun</span>
+                    <span class="shortcut-hint">6</span>
+                </button>
+            </div>
+
+            <div class="tool-section">
+                <div class="section-title">Subjects & Props</div>
+                <button class="tool-btn" data-tool="spawn_dummy">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><path d="M12 8v7m-4-4h8m-4 4-3 6m3-6 3 6"/></svg>
+                    <span>Ragdoll Dummy</span>
+                    <span class="shortcut-hint">Q</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_crate">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="3" x2="21" y2="21"/><line x1="21" y1="3" x2="3" y2="21"/></svg>
+                    <span>Steel Crate</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_barrel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><line x1="6" y1="8" x2="18" y2="8"/><line x1="6" y1="16" x2="18" y2="16"/></svg>
+                    <span>Explosive Barrel</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_anvil">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v3h-3l2 7H5l2-7H4V7z"/></svg>
+                    <span>Heavy Anvil</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_saw">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-2.9-7.1-2.1 2.1M7 17l-2.1 2.1m0-14.2L7 7m10 10 2.1 2.1"/></svg>
+                    <span>Sawblade</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_spikes">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 19h20M4 19l3-11 3 11m1 0 3-11 3 11m1 0 2-11 2 11"/></svg>
+                    <span>Spike Strip</span>
+                </button>
+                <button class="tool-btn" data-tool="spawn_spring">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="16" width="18" height="4" rx="1"/><path d="M6 16l6-5 6 5M6 11l6-5 6 5"/></svg>
+                    <span>Spring Pad</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="hud-status">
+            <span>TOOL: <strong id="hud-tool">GRAB / DRAG</strong></span>
+            <span>BODIES: <strong id="hud-bodies">0</strong></span>
+            <span>FPS: <strong id="hud-fps">60</strong></span>
+        </div>
+
+        <div id="toast-msg"></div>
+        <div id="footer-credit">The Black Glitcher</div>
+    </div>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            const state = {
+                paused: false,
+                slowMo: false,
+                gravityMode: 0,
+                gravityModes: [
+                    { name: 'Normal', y: 1250 },
+                    { name: 'Moon', y: 260 },
+                    { name: 'Zero-G', y: 0 }
+                ],
+                gore: true,
+                tool: 'grab',
+                mouse: { x: width / 2, y: height / 2, down: false, rightDown: false, prevX: width / 2, prevY: height / 2 },
+                grabbedNode: null,
+                weldFirstNode: null,
+                screenShake: 0,
+                flashAlpha: 0,
+                nextGroupId: 1
+            };
+
+            const world = {
+                nodes: [],
+                constraints: [],
+                ragdolls: [],
+                props: [],
+                bullets: [],
+                particles: [],
+                bloodStains: [],
+                shockwaves: [],
+                floatingTexts: []
+            };
+
+            const SUBSTEPS = 12;
+            const WALL_MARGIN = 24;
+
+            function showToast(msg) {
+                const el = document.getElementById('toast-msg');
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(el._timer);
+                el._timer = setTimeout(() => el.classList.remove('show'), 1800);
+            }
+
+            class Node {
+                constructor(x, y, radius, mass, options = {}) {
+                    this.x = x;
+                    this.y = y;
+                    this.oldX = x;
+                    this.oldY = y;
+                    this.radius = radius;
+                    this.mass = mass;
+                    this.invMass = mass > 0 ? 1 / mass : 0;
+                    this.pinned = options.pinned || false;
+                    this.frozen = options.frozen || false;
+                    this.groupId = options.groupId || 0;
+                    this.isLimb = options.isLimb || false;
+                    this.partName = options.partName || 'node';
+                    this.ragdoll = options.ragdoll || null;
+                    this.prop = options.prop || null;
+                    this.restitution = options.restitution !== undefined ? options.restitution : 0.25;
+                    this.friction = options.friction !== undefined ? options.friction : 0.985;
+                    this.bruise = 0;
+                    this.bleedTimer = 0;
+                }
+
+                get vx() { return this.x - this.oldX; }
+                get vy() { return this.y - this.oldY; }
+
+                applyImpulse(ix, iy) {
+                    if (this.pinned || this.frozen || this.invMass === 0) return;
+                    this.oldX -= ix * this.invMass;
+                    this.oldY -= iy * this.invMass;
+                }
+            }
+
+            class Constraint {
+                constructor(n1, n2, length, stiffness = 1, options = {}) {
+                    this.n1 = n1;
+                    this.n2 = n2;
+                    this.length = length !== undefined ? length : Math.hypot(n2.x - n1.x, n2.y - n1.y);
+                    this.stiffness = stiffness;
+                    this.visible = options.visible !== undefined ? options.visible : false;
+                    this.isWeld = options.isWeld || false;
+                    this.minLength = options.minLength || null;
+                    this.maxLength = options.maxLength || null;
+                    this.breakForce = options.breakForce || Infinity;
+                    this.broken = false;
+                    this.color = options.color || '#64748b';
+                    this.thickness = options.thickness || 2;
+                }
+
+                solve() {
+                    if (this.broken) return;
+                    const dx = this.n2.x - this.n1.x;
+                    const dy = this.n2.y - this.n1.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 0.0001) return;
+
+                    let target = this.length;
+                    if (this.minLength !== null && this.maxLength !== null) {
+                        if (dist >= this.minLength && dist <= this.maxLength) return;
+                        target = dist < this.minLength ? this.minLength : this.maxLength;
+                    }
+
+                    const diff = (dist - target) / dist;
+                    if (Math.abs(dist - target) > this.breakForce) {
+                        this.broken = true;
+                        return;
+                    }
+
+                    const m1 = (this.n1.pinned || this.n1.frozen) ? 0 : this.n1.invMass;
+                    const m2 = (this.n2.pinned || this.n2.frozen) ? 0 : this.n2.invMass;
+                    const totalMass = m1 + m2;
+                    if (totalMass === 0) return;
+
+                    const scalar = diff * this.stiffness / totalMass;
+                    const offsetX = dx * scalar;
+                    const offsetY = dy * scalar;
+
+                    this.n1.x += offsetX * m1;
+                    this.n1.y += offsetY * m1;
+                    this.n2.x -= offsetX * m2;
+                    this.n2.y -= offsetY * m2;
+                }
+            }
+
+            class Ragdoll {
+                constructor(x, y) {
+                    this.groupId = state.nextGroupId++;
+                    this.hp = 100;
+                    this.maxHp = 100;
+                    this.conscious = true;
+                    this.alive = true;
+                    this.pulsePhase = Math.random() * Math.PI * 2;
+                    this.nodes = {};
+                    this.bones = [];
+                    this.limits = [];
+
+                    const addPart = (name, ox, oy, r, m) => {
+                        const n = new Node(x + ox, y + oy, r, m, {
+                            groupId: this.groupId,
+                            isLimb: true,
+                            partName: name,
+                            ragdoll: this,
+                            restitution: 0.2
+                        });
+                        this.nodes[name] = n;
+                        world.nodes.push(n);
+                        return n;
+                    };
+
+                    const head = addPart('head', 0, -68, 12.5, 2.2);
+                    const chest = addPart('chest', 0, -40, 12, 4.5);
+                    const pelvis = addPart('pelvis', 0, -8, 11.5, 4.5);
+
+                    const lElbow = addPart('lElbow', -14, -22, 6, 1.3);
+                    const lHand = addPart('lHand', -18, 2, 5.5, 1.0);
+                    const rElbow = addPart('rElbow', 14, -22, 6, 1.3);
+                    const rHand = addPart('rHand', 18, 2, 5.5, 1.0);
+
+                    const lKnee = addPart('lKnee', -8, 24, 7, 2.0);
+                    const lFoot = addPart('lFoot', -9, 56, 6.5, 1.6);
+                    const rKnee = addPart('rKnee', 8, 24, 7, 2.0);
+                    const rFoot = addPart('rFoot', 9, 56, 6.5, 1.6);
+
+                    const link = (a, b, stiff = 1, vis = true, thick = 9) => {
+                        const c = new Constraint(a, b, Math.hypot(b.x - a.x, b.y - a.y), stiff, {
+                            visible: vis,
+                            thickness: thick
+                        });
+                        world.constraints.push(c);
+                        if (vis) this.bones.push(c);
+                        return c;
+                    };
+
+                    const limit = (a, b, minRatio, maxRatio, stiff = 0.25) => {
+                        const d = Math.hypot(b.x - a.x, b.y - a.y);
+                        const c = new Constraint(a, b, d, stiff, {
+                            visible: false,
+                            minLength: d * minRatio,
+                            maxLength: d * maxRatio
+                        });
+                        world.constraints.push(c);
+                        this.limits.push(c);
+                        return c;
+                    };
+
+                    link(head, chest, 1.0, true, 7);
+                    link(chest, pelvis, 1.0, true, 16);
+
+                    link(chest, lElbow, 0.98, true, 8);
+                    link(lElbow, lHand, 0.98, true, 7);
+                    link(chest, rElbow, 0.98, true, 8);
+                    link(rElbow, rHand, 0.98, true, 7);
+
+                    link(pelvis, lKnee, 0.98, true, 9.5);
+                    link(lKnee, lFoot, 0.98, true, 8);
+                    link(pelvis, rKnee, 0.98, true, 9.5);
+                    link(rKnee, rFoot, 0.98, true, 8);
+
+                    limit(head, pelvis, 0.88, 1.05, 0.45);
+                    limit(chest, lHand, 0.35, 1.02, 0.25);
+                    limit(chest, rHand, 0.35, 1.02, 0.25);
+                    limit(pelvis, lFoot, 0.42, 1.02, 0.3);
+                    limit(pelvis, rFoot, 0.42, 1.02, 0.3);
+                    limit(lKnee, rKnee, 0.35, 2.4, 0.12);
+                    limit(lElbow, rElbow, 0.4, 2.3, 0.12);
+
+                    world.ragdolls.push(this);
+                }
+
+                damage(amount, hitNode, impactVx = 0, impactVy = 0) {
+                    if (amount <= 0) return;
+                    const mult = hitNode && hitNode.partName === 'head' ? 2.1 : 1.0;
+                    const finalDmg = amount * mult;
+                    this.hp = Math.max(0, this.hp - finalDmg);
+
+                    if (hitNode) {
+                        hitNode.bruise = Math.min(1, hitNode.bruise + finalDmg * 0.025);
+                        if (finalDmg > 12) {
+                            hitNode.bleedTimer = Math.min(3.5, hitNode.bleedTimer + finalDmg * 0.06);
+                            spawnBlood(hitNode.x, hitNode.y, Math.min(28, Math.floor(finalDmg * 0.7)), impactVx * 0.25, impactVy * 0.25);
+                        }
+                    }
+
+                    if (this.hp < 45 && this.conscious) {
+                        this.conscious = false;
+                        spawnFloatingText(this.nodes.head.x, this.nodes.head.y - 22, 'KNOCKED OUT', '#f59e0b');
+                    }
+                    if (this.hp <= 0 && this.alive) {
+                        this.alive = false;
+                        this.conscious = false;
+                        spawnFloatingText(this.nodes.head.x, this.nodes.head.y - 24, 'FLATLINED', '#ef4444');
+                    }
+                }
+
+                update(dt) {
+                    this.pulsePhase += dt * (this.alive ? (this.conscious ? 6 : 3) : 0);
+
+                    for (const key in this.nodes) {
+                        const n = this.nodes[key];
+                        if (n.bleedTimer > 0) {
+                            n.bleedTimer -= dt;
+                            if (Math.random() < 0.28) {
+                                spawnBlood(n.x, n.y, 1, (Math.random() - 0.5) * 30, 10);
+                            }
+                        }
+                    }
+
+                    if (this.conscious && state.gravityMode === 0) {
+                        const head = this.nodes.head;
+                        const chest = this.nodes.chest;
+                        const pelvis = this.nodes.pelvis;
+                        const lFoot = this.nodes.lFoot;
+                        const rFoot = this.nodes.rFoot;
+
+                        const floorY = height - WALL_MARGIN;
+                        const grounded = (lFoot.y >= floorY - 12 || rFoot.y >= floorY - 12);
+
+                        if (grounded && !head.frozen && !chest.frozen && !pelvis.frozen) {
+                            const midFootX = (lFoot.x + rFoot.x) * 0.5;
+                            if (Math.abs(head.x - midFootX) < 55) {
+                                head.applyImpulse((midFootX - head.x) * 0.14, -4.2);
+                                chest.applyImpulse((midFootX - chest.x) * 0.1, -2.5);
+                            }
+                        }
+                    }
+                }
+
+                draw(ctx) {
+                    const isDead = !this.alive;
+                    const skinBase = isDead ? '#949ba4' : (this.conscious ? '#cbd5e1' : '#b4bcc8');
+                    const jointDark = '#475569';
+
+                    const drawLimbSeg = (n1, n2, w, color) => {
+                        ctx.save();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = w;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(n1.x, n1.y);
+                        ctx.lineTo(n2.x, n2.y);
+                        ctx.stroke();
+
+                        const avgBruise = Math.max(n1.bruise, n2.bruise);
+                        if (avgBruise > 0.05 && state.gore) {
+                            ctx.strokeStyle = `rgba(185, 28, 28, ${avgBruise * 0.65})`;
+                            ctx.lineWidth = w * 0.85;
+                            ctx.beginPath();
+                            ctx.moveTo(n1.x, n1.y);
+                            ctx.lineTo(n2.x, n2.y);
+                            ctx.stroke();
+                        }
+
+                        if (n1.frozen || n2.frozen) {
+                            ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                            ctx.lineWidth = w + 3;
+                            ctx.beginPath();
+                            ctx.moveTo(n1.x, n1.y);
+                            ctx.lineTo(n2.x, n2.y);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    };
+
+                    const n = this.nodes;
+                    drawLimbSeg(n.pelvis, n.lKnee, 10, '#64748b');
+                    drawLimbSeg(n.lKnee, n.lFoot, 8.5, '#64748b');
+                    drawLimbSeg(n.chest, n.lElbow, 8.5, '#94a3b8');
+                    drawLimbSeg(n.lElbow, n.lHand, 7, skinBase);
+
+                    drawLimbSeg(n.chest, n.pelvis, 17, '#475569');
+                    drawLimbSeg(n.head, n.chest, 7.5, skinBase);
+
+                    drawLimbSeg(n.pelvis, n.rKnee, 10.5, '#7c8798');
+                    drawLimbSeg(n.rKnee, n.rFoot, 9, '#7c8798');
+                    drawLimbSeg(n.chest, n.rElbow, 9, '#aeb8c6');
+                    drawLimbSeg(n.rElbow, n.rHand, 7.5, skinBase);
+
+                    for (const key in n) {
+                        const part = n[key];
+                        if (key === 'head') continue;
+                        ctx.fillStyle = part.frozen ? '#38bdf8' : jointDark;
+                        ctx.beginPath();
+                        ctx.arc(part.x, part.y, part.radius * 0.45, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    const angle = Math.atan2(n.chest.y - n.head.y, n.chest.x - n.head.x) - Math.PI / 2;
+                    ctx.save();
+                    ctx.translate(n.head.x, n.head.y);
+                    ctx.rotate(angle);
+
+                    ctx.fillStyle = skinBase;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, n.head.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (n.head.bruise > 0.05 && state.gore) {
+                        ctx.fillStyle = `rgba(185, 28, 28, ${n.head.bruise * 0.6})`;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, n.head.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    if (n.head.frozen) {
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 2.5;
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1.6;
+                    if (!this.alive) {
+                        ctx.beginPath();
+                        ctx.moveTo(-5, -3); ctx.lineTo(-2, 0);
+                        ctx.moveTo(-2, -3); ctx.lineTo(-5, 0);
+                        ctx.moveTo(2, -3); ctx.lineTo(5, 0);
+                        ctx.moveTo(5, -3); ctx.lineTo(2, 0);
+                        ctx.stroke();
+                    } else if (!this.conscious) {
+                        ctx.beginPath();
+                        ctx.moveTo(-6, -1.5); ctx.lineTo(-2, -1.5);
+                        ctx.moveTo(2, -1.5); ctx.lineTo(6, -1.5);
+                        ctx.stroke();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(-4, -1.5, 1.5, 0, Math.PI * 2);
+                        ctx.arc(4, -1.5, 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    if (this.hp < this.maxHp) {
+                        const barW = 30;
+                        const barH = 3.5;
+                        const bx = n.head.x - barW / 2;
+                        const by = n.head.y - 21;
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                        ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+                        const pct = this.hp / this.maxHp;
+                        ctx.fillStyle = pct > 0.5 ? '#10b981' : (pct > 0.25 ? '#f59e0b' : '#ef4444');
+                        ctx.fillRect(bx, by, barW * pct, barH);
+                    }
+                }
+            }
+
+            class Prop {
+                constructor(type, x, y) {
+                    this.type = type;
+                    this.groupId = state.nextGroupId++;
+                    this.nodes = [];
+                    this.constraints = [];
+                    this.active = type === 'saw';
+                    this.angle = 0;
+                    this.exploded = false;
+                    this.bounceCooldown = 0;
+
+                    if (type === 'crate' || type === 'barrel' || type === 'anvil' || type === 'spring') {
+                        let w = 48, h = 48, m = 4.5;
+                        if (type === 'barrel') { w = 34; h = 52; m = 3.5; }
+                        if (type === 'anvil') { w = 56; h = 34; m = 18.0; }
+                        if (type === 'spring') { w = 64; h = 18; m = 6.0; }
+
+                        this.w = w;
+                        this.h = h;
+                        const r = 7;
+                        const hw = w / 2 - r;
+                        const hh = h / 2 - r;
+
+                        const pts = [
+                            new Node(x - hw, y - hh, r, m / 4, { groupId: this.groupId, prop: this }),
+                            new Node(x + hw, y - hh, r, m / 4, { groupId: this.groupId, prop: this }),
+                            new Node(x + hw, y + hh, r, m / 4, { groupId: this.groupId, prop: this }),
+                            new Node(x - hw, y + hh, r, m / 4, { groupId: this.groupId, prop: this })
+                        ];
+                        this.nodes = pts;
+                        pts.forEach(n => world.nodes.push(n));
+
+                        const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]];
+                        edges.forEach(([i, j]) => {
+                            const c = new Constraint(pts[i], pts[j], Math.hypot(pts[j].x - pts[i].x, pts[j].y - pts[i].y), 1.0);
+                            this.constraints.push(c);
+                            world.constraints.push(c);
+                        });
+                    } else if (type === 'saw') {
+                        this.radius = 28;
+                        const n = new Node(x, y, this.radius, 8.0, {
+                            groupId: this.groupId,
+                            prop: this,
+                            pinned: true,
+                            restitution: 0.4
+                        });
+                        this.nodes = [n];
+                        world.nodes.push(n);
+                    } else if (type === 'spikes') {
+                        this.w = 110;
+                        this.h = 22;
+                        const n1 = new Node(x - 45, y, 10, 10, { groupId: this.groupId, prop: this, pinned: true });
+                        const n2 = new Node(x + 45, y, 10, 10, { groupId: this.groupId, prop: this, pinned: true });
+                        this.nodes = [n1, n2];
+                        world.nodes.push(n1, n2);
+                        const c = new Constraint(n1, n2, 90, 1.0);
+                        this.constraints.push(c);
+                        world.constraints.push(c);
+                    }
+
+                    world.props.push(this);
+                }
+
+                get center() {
+                    let sx = 0, sy = 0;
+                    this.nodes.forEach(n => { sx += n.x; sy += n.y; });
+                    return { x: sx / this.nodes.length, y: sy / this.nodes.length };
+                }
+
+                activate() {
+                    if (this.type === 'barrel' && !this.exploded) {
+                        this.explode();
+                    } else if (this.type === 'saw') {
+                        this.active = !this.active;
+                        showToast(this.active ? 'Sawblade ON' : 'Sawblade OFF');
+                    } else if (this.type === 'spring') {
+                        this.triggerSpring();
+                    } else {
+                        this.nodes.forEach(n => n.applyImpulse((Math.random() - 0.5) * 40, -60));
+                    }
+                }
+
+                triggerSpring() {
+                    const c = this.center;
+                    world.shockwaves.push({ x: c.x, y: c.y, r: 8, maxR: 55, alpha: 0.9, color: '#10b981' });
+                    world.nodes.forEach(n => {
+                        if (n.prop === this || n.pinned || n.frozen) return;
+                        const dx = n.x - c.x;
+                        const dy = n.y - c.y;
+                        if (Math.abs(dx) < 46 && dy < 15 && dy > -45) {
+                            n.applyImpulse(dx * 0.6, -95);
+                        }
+                    });
+                }
+
+                explode() {
+                    if (this.exploded) return;
+                    this.exploded = true;
+                    const c = this.center;
+                    state.screenShake = Math.max(state.screenShake, 22);
+                    state.flashAlpha = 0.45;
+
+                    world.shockwaves.push({ x: c.x, y: c.y, r: 10, maxR: 260, alpha: 1.0, color: '#f97316' });
+
+                    for (let i = 0; i < 45; i++) {
+                        const ang = Math.random() * Math.PI * 2;
+                        const spd = 120 + Math.random() * 520;
+                        world.particles.push({
+                            x: c.x,
+                            y: c.y,
+                            vx: Math.cos(ang) * spd,
+                            vy: Math.sin(ang) * spd - 80,
+                            life: 0.4 + Math.random() * 0.5,
+                            maxLife: 0.9,
+                            size: 3 + Math.random() * 6,
+                            color: i % 2 === 0 ? '#f97316' : '#facc15',
+                            isBlood: false
+                        });
+                    }
+
+                    const blastRadius = 250;
+                    world.nodes.forEach(n => {
+                        const dx = n.x - c.x;
+                        const dy = n.y - c.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < blastRadius && dist > 0.1) {
+                            const falloff = 1 - dist / blastRadius;
+                            const force = falloff * 145;
+                            n.frozen = false;
+                            n.applyImpulse((dx / dist) * force, (dy / dist) * force - 35 * falloff);
+                            if (n.ragdoll) {
+                                n.ragdoll.damage(falloff * 75, n, (dx / dist) * 400, (dy / dist) * 400);
+                            }
+                            if (n.prop && n.prop.type === 'barrel' && !n.prop.exploded && dist < 140) {
+                                setTimeout(() => n.prop.explode(), 90);
+                            }
+                        }
+                    });
+
+                    removeProp(this);
+                }
+
+                update(dt) {
+                    if (this.bounceCooldown > 0) this.bounceCooldown -= dt;
+
+                    if (this.type === 'saw') {
+                        if (this.active) {
+                            this.angle += dt * 18;
+                            const sc = this.nodes[0];
+                            world.nodes.forEach(n => {
+                                if (n === sc || n.prop === this) return;
+                                const dx = n.x - sc.x;
+                                const dy = n.y - sc.y;
+                                const dist = Math.hypot(dx, dy);
+                                if (dist < this.radius + n.radius + 3) {
+                                    const tx = -dy / (dist || 1);
+                                    const ty = dx / (dist || 1);
+                                    n.applyImpulse(tx * 28 + (dx / (dist || 1)) * 12, ty * 28 + (dy / (dist || 1)) * 12);
+                                    if (n.ragdoll) {
+                                        n.ragdoll.damage(dt * 95, n, tx * 220, ty * 220);
+                                    }
+                                }
+                            });
+                        }
+                    } else if (this.type === 'spikes') {
+                        const c = this.center;
+                        world.nodes.forEach(n => {
+                            if (n.prop === this || !n.ragdoll) return;
+                            if (Math.abs(n.x - c.x) < 52 && Math.abs(n.y - (c.y - 6)) < 16) {
+                                const speed = Math.hypot(n.vx, n.vy);
+                                if (speed > 0.6) {
+                                    n.ragdoll.damage(speed * 6.5, n, n.vx * 10, n.vy * 10);
+                                    n.oldX = n.x - n.vx * 0.4;
+                                    n.oldY = n.y - n.vy * 0.4;
+                                }
+                            }
+                        });
+                    } else if (this.type === 'spring') {
+                        const c = this.center;
+                        if (this.bounceCooldown <= 0) {
+                            for (let i = 0; i < world.nodes.length; i++) {
+                                const n = world.nodes[i];
+                                if (n.prop === this || n.pinned || n.frozen) continue;
+                                if (Math.abs(n.x - c.x) < 34 && Math.abs(n.y - (c.y - 12)) < 12) {
+                                    this.triggerSpring();
+                                    this.bounceCooldown = 0.28;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                draw(ctx) {
+                    const anyFrozen = this.nodes.some(n => n.frozen);
+                    const anyPinned = this.nodes.some(n => n.pinned);
+
+                    if (this.type === 'crate' || this.type === 'barrel' || this.type === 'anvil' || this.type === 'spring') {
+                        const [p0, p1, p2, p3] = this.nodes;
+                        const cx = (p0.x + p1.x + p2.x + p3.x) * 0.25;
+                        const cy = (p0.y + p1.y + p2.y + p3.y) * 0.25;
+                        const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+
+                        ctx.save();
+                        ctx.translate(cx, cy);
+                        ctx.rotate(ang);
+
+                        if (this.type === 'crate') {
+                            ctx.fillStyle = '#334155';
+                            ctx.strokeStyle = '#64748b';
+                            ctx.lineWidth = 2;
+                            ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                            ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                            ctx.beginPath();
+                            ctx.moveTo(-this.w / 2 + 4, -this.h / 2 + 4);
+                            ctx.lineTo(this.w / 2 - 4, this.h / 2 - 4);
+                            ctx.moveTo(this.w / 2 - 4, -this.h / 2 + 4);
+                            ctx.lineTo(-this.w / 2 + 4, this.h / 2 - 4);
+                            ctx.stroke();
+                        } else if (this.type === 'barrel') {
+                            ctx.fillStyle = '#b91c1c';
+                            ctx.strokeStyle = '#f87171';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.roundRect(-this.w / 2, -this.h / 2, this.w, this.h, 5);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.fillStyle = '#7f1d1d';
+                            ctx.fillRect(-this.w / 2, -10, this.w, 4);
+                            ctx.fillRect(-this.w / 2, 6, this.w, 4);
+                            ctx.fillStyle = '#facc15';
+                            ctx.font = 'bold 10px JetBrains Mono';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('TNT', 0, 3);
+                        } else if (this.type === 'anvil') {
+                            ctx.fillStyle = '#1e293b';
+                            ctx.strokeStyle = '#94a3b8';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.moveTo(-this.w / 2, -this.h / 2);
+                            ctx.lineTo(this.w / 2, -this.h / 2);
+                            ctx.lineTo(this.w * 0.35, -2);
+                            ctx.lineTo(this.w * 0.45, this.h / 2);
+                            ctx.lineTo(-this.w * 0.45, this.h / 2);
+                            ctx.lineTo(-this.w * 0.35, -2);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.stroke();
+                        } else if (this.type === 'spring') {
+                            ctx.fillStyle = '#065f46';
+                            ctx.strokeStyle = '#10b981';
+                            ctx.lineWidth = 2;
+                            ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                            ctx.strokeRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                            ctx.fillStyle = '#34d399';
+                            ctx.fillRect(-this.w / 2 + 4, -this.h / 2 - 3, this.w - 8, 4);
+                        }
+
+                        if (anyFrozen) {
+                            ctx.strokeStyle = '#38bdf8';
+                            ctx.lineWidth = 3;
+                            ctx.strokeRect(-this.w / 2 - 2, -this.h / 2 - 2, this.w + 4, this.h + 4);
+                        }
+                        ctx.restore();
+                    } else if (this.type === 'saw') {
+                        const n = this.nodes[0];
+                        ctx.save();
+                        ctx.translate(n.x, n.y);
+                        ctx.rotate(this.angle);
+
+                        const teeth = 12;
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.strokeStyle = '#475569';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        for (let i = 0; i < teeth; i++) {
+                            const a1 = (i / teeth) * Math.PI * 2;
+                            const a2 = ((i + 0.45) / teeth) * Math.PI * 2;
+                            const a3 = ((i + 0.8) / teeth) * Math.PI * 2;
+                            const rIn = this.radius - 6;
+                            const rOut = this.radius + 3;
+                            if (i === 0) ctx.moveTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+                            else ctx.lineTo(Math.cos(a1) * rIn, Math.sin(a1) * rIn);
+                            ctx.lineTo(Math.cos(a2) * rOut, Math.sin(a2) * rOut);
+                            ctx.lineTo(Math.cos(a3) * rIn, Math.sin(a3) * rIn);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = this.active ? '#ef4444' : '#334155';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    } else if (this.type === 'spikes') {
+                        const c = this.center;
+                        ctx.save();
+                        ctx.translate(c.x, c.y);
+                        ctx.fillStyle = '#334155';
+                        ctx.fillRect(-55, 2, 110, 9);
+                        ctx.fillStyle = '#cbd5e1';
+                        for (let sx = -50; sx <= 42; sx += 12) {
+                            ctx.beginPath();
+                            ctx.moveTo(sx, 2);
+                            ctx.lineTo(sx + 5, -14);
+                            ctx.lineTo(sx + 10, 2);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+
+                    if (anyPinned && this.type !== 'saw' && this.type !== 'spikes') {
+                        const c = this.center;
+                        ctx.fillStyle = '#f59e0b';
+                        ctx.beginPath();
+                        ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            function spawnBlood(x, y, count, vxBase = 0, vyBase = 0) {
+                if (!state.gore) return;
+                for (let i = 0; i < count; i++) {
+                    if (world.particles.length > 450) world.particles.shift();
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 25 + Math.random() * 140;
+                    world.particles.push({
+                        x,
+                        y,
+                        vx: vxBase + Math.cos(ang) * spd,
+                        vy: vyBase + Math.sin(ang) * spd - 20,
+                        life: 1.2 + Math.random() * 1.4,
+                        maxLife: 2.6,
+                        size: 2 + Math.random() * 2.8,
+                        color: Math.random() > 0.3 ? '#dc2626' : '#991b1b',
+                        isBlood: true
+                    });
+                }
+            }
+
+            function spawnFloatingText(x, y, text, color = '#e2e8f0') {
+                world.floatingTexts.push({ x, y, text, color, life: 1.1 });
+            }
+
+            function fireBullet(x, y, angle, speed = 1950, damage = 34, impulse = 32) {
+                world.bullets.push({
+                    x,
+                    y,
+                    prevX: x,
+                    prevY: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    damage,
+                    impulse,
+                    life: 1.2
+                });
+            }
+
+            function removeRagdoll(rag) {
+                const nodeSet = new Set(Object.values(rag.nodes));
+                world.nodes = world.nodes.filter(n => !nodeSet.has(n));
+                world.constraints = world.constraints.filter(c => !nodeSet.has(c.n1) && !nodeSet.has(c.n2));
+                world.ragdolls = world.ragdolls.filter(r => r !== rag);
+            }
+
+            function removeProp(prop) {
+                const nodeSet = new Set(prop.nodes);
+                world.nodes = world.nodes.filter(n => !nodeSet.has(n));
+                world.constraints = world.constraints.filter(c => !nodeSet.has(c.n1) && !nodeSet.has(c.n2));
+                world.props = world.props.filter(p => p !== prop);
+            }
+
+            function findClosestNode(x, y, maxDist = 36) {
+                let best = null;
+                let bestD = maxDist;
+                for (let i = 0; i < world.nodes.length; i++) {
+                    const n = world.nodes[i];
+                    const d = Math.hypot(n.x - x, n.y - y) - n.radius * 0.5;
+                    if (d < bestD) {
+                        bestD = d;
+                        best = n;
+                    }
+                }
+                return best;
+            }
+
+            function stepPhysics(dt) {
+                const gravY = state.gravityModes[state.gravityMode].y;
+                const subDt = dt / SUBSTEPS;
+                const subDtSq = subDt * subDt;
+
+                for (let i = 0; i < world.nodes.length; i++) {
+                    const n = world.nodes[i];
+                    if (n.pinned || n.frozen) {
+                        n.oldX = n.x;
+                        n.oldY = n.y;
+                        continue;
+                    }
+
+                    const vx = (n.x - n.oldX) * n.friction;
+                    const vy = (n.y - n.oldY) * n.friction;
+
+                    n.oldX = n.x;
+                    n.oldY = n.y;
+
+                    n.x += vx;
+                    n.y += vy + gravY * dt * dt;
+                }
+
+                if (state.grabbedNode && state.mouse.down && state.tool === 'grab') {
+                    const g = state.grabbedNode;
+                    if (!g.pinned && !g.frozen) {
+                        const dx = state.mouse.x - g.x;
+                        const dy = state.mouse.y - g.y;
+                        g.x += dx * 0.35;
+                        g.y += dy * 0.35;
+                        g.oldX = g.x - dx * 0.28;
+                        g.oldY = g.y - dy * 0.28;
+                    }
+                }
+
+                for (let step = 0; step < SUBSTEPS; step++) {
+                    for (let i = 0; i < world.constraints.length; i++) {
+                        world.constraints[i].solve();
+                    }
+
+                    for (let i = 0; i < world.nodes.length; i++) {
+                        const a = world.nodes[i];
+                        for (let j = i + 1; j < world.nodes.length; j++) {
+                            const b = world.nodes[j];
+                            if (a.groupId === b.groupId && a.groupId !== 0) continue;
+                            if ((a.pinned || a.frozen) && (b.pinned || b.frozen)) continue;
+
+                            const dx = b.x - a.x;
+                            const dy = b.y - a.y;
+                            const minDist = a.radius + b.radius;
+                            const distSq = dx * dx + dy * dy;
+
+                            if (distSq < minDist * minDist && distSq > 0.0001) {
+                                const dist = Math.sqrt(distSq);
+                                const overlap = (minDist - dist) * 0.5;
+                                const nx = dx / dist;
+                                const ny = dy / dist;
+
+                                const m1 = (a.pinned || a.frozen) ? 0 : a.invMass;
+                                const m2 = (b.pinned || b.frozen) ? 0 : b.invMass;
+                                const tot = m1 + m2;
+                                if (tot === 0) continue;
+
+                                a.x -= nx * overlap * (m1 / tot) * 2;
+                                a.y -= ny * overlap * (m1 / tot) * 2;
+                                b.x += nx * overlap * (m2 / tot) * 2;
+                                b.y += ny * overlap * (m2 / tot) * 2;
+
+                                if (step === 0) {
+                                    const rvx = (b.x - b.oldX) - (a.x - a.oldX);
+                                    const rvy = (b.y - b.oldY) - (a.y - a.oldY);
+                                    const impactSpeed = Math.hypot(rvx, rvy);
+                                    if (impactSpeed > 7.5) {
+                                        const dmg = (impactSpeed - 7.5) * 2.4;
+                                        if (a.ragdoll) a.ragdoll.damage(dmg * (b.mass / (a.mass + b.mass)), a, rvx * 12, rvy * 12);
+                                        if (b.ragdoll) b.ragdoll.damage(dmg * (a.mass / (a.mass + b.mass)), b, -rvx * 12, -rvy * 12);
+                                        if (a.prop && a.prop.type === 'barrel' && impactSpeed > 13) a.prop.explode();
+                                        if (b.prop && b.prop.type === 'barrel' && impactSpeed > 13) b.prop.explode();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    const leftWall = WALL_MARGIN;
+                    const rightWall = width - WALL_MARGIN;
+                    const topWall = WALL_MARGIN;
+                    const floorWall = height - WALL_MARGIN;
+
+                    for (let i = 0; i < world.nodes.length; i++) {
+                        const n = world.nodes[i];
+                        if (n.pinned || n.frozen) continue;
+
+                        const vx = n.x - n.oldX;
+                        const vy = n.y - n.oldY;
+
+                        if (n.y + n.radius > floorWall) {
+                            if (step === 0 && vy > 8.5 && n.ragdoll) {
+                                n.ragdoll.damage((vy - 8.5) * 3.1, n, vx * 10, -vy * 10);
+                            }
+                            if (step === 0 && vy > 14 && n.prop && n.prop.type === 'barrel') {
+                                n.prop.explode();
+                            }
+                            n.y = floorWall - n.radius;
+                            n.oldY = n.y + vy * n.restitution;
+                            n.oldX = n.x - vx * 0.88;
+                        } else if (n.y - n.radius < topWall) {
+                            n.y = topWall + n.radius;
+                            n.oldY = n.y + vy * n.restitution;
+                        }
+
+                        if (n.x - n.radius < leftWall) {
+                            if (step === 0 && Math.abs(vx) > 9 && n.ragdoll) {
+                                n.ragdoll.damage((Math.abs(vx) - 9) * 2.8, n, -vx * 10, vy * 10);
+                            }
+                            n.x = leftWall + n.radius;
+                            n.oldX = n.x + vx * n.restitution;
+                        } else if (n.x + n.radius > rightWall) {
+                            if (step === 0 && Math.abs(vx) > 9 && n.ragdoll) {
+                                n.ragdoll.damage((Math.abs(vx) - 9) * 2.8, n, -vx * 10, vy * 10);
+                            }
+                            n.x = rightWall - n.radius;
+                            n.oldX = n.x + vx * n.restitution;
+                        }
+                    }
+                }
+
+                world.constraints = world.constraints.filter(c => !c.broken);
+
+                for (let i = world.ragdolls.length - 1; i >= 0; i--) {
+                    world.ragdolls[i].update(dt);
+                }
+                for (let i = world.props.length - 1; i >= 0; i--) {
+                    world.props[i].update(dt);
+                }
+
+                for (let i = world.bullets.length - 1; i >= 0; i--) {
+                    const b = world.bullets[i];
+                    b.prevX = b.x;
+                    b.prevY = b.y;
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+                    b.life -= dt;
+
+                    let hit = false;
+                    for (let j = 0; j < world.nodes.length; j++) {
+                        const n = world.nodes[j];
+                        const dist = distToSegment(n.x, n.y, b.prevX, b.prevY, b.x, b.y);
+                        if (dist <= n.radius + 3) {
+                            hit = true;
+                            const len = Math.hypot(b.vx, b.vy) || 1;
+                            const nx = b.vx / len;
+                            const ny = b.vy / len;
+                            n.applyImpulse(nx * b.impulse, ny * b.impulse);
+                            if (n.ragdoll) {
+                                n.ragdoll.damage(b.damage, n, b.vx * 0.2, b.vy * 0.2);
+                            }
+                            if (n.prop && n.prop.type === 'barrel') {
+                                n.prop.explode();
+                            }
+                            world.particles.push({
+                                x: n.x,
+                                y: n.y,
+                                vx: -nx * 140 + (Math.random() - 0.5) * 140,
+                                vy: -ny * 140 + (Math.random() - 0.5) * 140,
+                                life: 0.18,
+                                maxLife: 0.18,
+                                size: 2.5,
+                                color: '#facc15',
+                                isBlood: false
+                            });
+                            break;
+                        }
+                    }
+
+                    if (!hit && (b.x < WALL_MARGIN || b.x > width - WALL_MARGIN || b.y < WALL_MARGIN || b.y > height - WALL_MARGIN)) {
+                        hit = true;
+                        for (let s = 0; s < 5; s++) {
+                            world.particles.push({
+                                x: b.x,
+                                y: b.y,
+                                vx: (Math.random() - 0.5) * 200,
+                                vy: (Math.random() - 0.5) * 200,
+                                life: 0.2,
+                                maxLife: 0.2,
+                                size: 2,
+                                color: '#fde047',
+                                isBlood: false
+                            });
+                        }
+                    }
+
+                    if (hit || b.life <= 0) {
+                        world.bullets.splice(i, 1);
+                    }
+                }
+
+                for (let i = world.particles.length - 1; i >= 0; i--) {
+                    const p = world.particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += (p.isBlood ? gravY * 0.85 : 300) * dt;
+                    p.life -= dt;
+
+                    if (p.isBlood && p.y >= height - WALL_MARGIN - 2) {
+                        if (world.bloodStains.length > 260) world.bloodStains.shift();
+                        world.bloodStains.push({
+                            x: p.x,
+                            y: height - WALL_MARGIN - 1,
+                            w: 5 + Math.random() * 14,
+                            alpha: 0.75
+                        });
+                        world.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.life <= 0) {
+                        world.particles.splice(i, 1);
+                    }
+                }
+
+                for (let i = world.shockwaves.length - 1; i >= 0; i--) {
+                    const sw = world.shockwaves[i];
+                    sw.r += (sw.maxR - sw.r) * 10 * dt;
+                    sw.alpha -= dt * 2.4;
+                    if (sw.alpha <= 0) world.shockwaves.splice(i, 1);
+                }
+
+                for (let i = world.floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = world.floatingTexts[i];
+                    ft.y -= 28 * dt;
+                    ft.life -= dt;
+                    if (ft.life <= 0) world.floatingTexts.splice(i, 1);
+                }
+            }
+
+            function distToSegment(px, py, x1, y1, x2, y2) {
+                const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+                if (l2 === 0) return Math.hypot(px - x1, py - y1);
+                let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+                t = Math.max(0, Math.min(1, t));
+                return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+            }
+
+            function drawGridAndChamber() {
+                ctx.fillStyle = '#0e1013';
+                ctx.fillRect(0, 0, width, height);
+
+                const minor = 32;
+                const major = 160;
+
+                ctx.strokeStyle = '#14171d';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = WALL_MARGIN; x <= width - WALL_MARGIN; x += minor) {
+                    ctx.moveTo(x, WALL_MARGIN);
+                    ctx.lineTo(x, height - WALL_MARGIN);
+                }
+                for (let y = WALL_MARGIN; y <= height - WALL_MARGIN; y += minor) {
+                    ctx.moveTo(WALL_MARGIN, y);
+                    ctx.lineTo(width - WALL_MARGIN, y);
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = '#1d222b';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = WALL_MARGIN; x <= width - WALL_MARGIN; x += major) {
+                    ctx.moveTo(x, WALL_MARGIN);
+                    ctx.lineTo(x, height - WALL_MARGIN);
+                }
+                for (let y = WALL_MARGIN; y <= height - WALL_MARGIN; y += major) {
+                    ctx.moveTo(WALL_MARGIN, y);
+                    ctx.lineTo(width - WALL_MARGIN, y);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.04)';
+                ctx.font = '700 44px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText('TEST CHAMBER 09', width / 2, height * 0.44);
+                ctx.font = '500 13px JetBrains Mono';
+                ctx.fillText('KINETIC & BIOMECHANICAL STRESS LAB', width / 2, height * 0.44 + 26);
+
+                ctx.fillStyle = '#161a20';
+                ctx.fillRect(0, 0, width, WALL_MARGIN);
+                ctx.fillRect(0, height - WALL_MARGIN, width, WALL_MARGIN);
+                ctx.fillRect(0, 0, WALL_MARGIN, height);
+                ctx.fillRect(width - WALL_MARGIN, 0, WALL_MARGIN, height);
+
+                ctx.strokeStyle = '#2d3543';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(WALL_MARGIN, WALL_MARGIN, width - WALL_MARGIN * 2, height - WALL_MARGIN * 2);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(WALL_MARGIN, height - WALL_MARGIN, width - WALL_MARGIN * 2, 6);
+                ctx.clip();
+                ctx.fillStyle = '#f59e0b';
+                for (let hx = WALL_MARGIN - 20; hx < width; hx += 28) {
+                    ctx.beginPath();
+                    ctx.moveTo(hx, height - WALL_MARGIN);
+                    ctx.lineTo(hx + 14, height - WALL_MARGIN);
+                    ctx.lineTo(hx + 8, height - WALL_MARGIN + 6);
+                    ctx.lineTo(hx - 6, height - WALL_MARGIN + 6);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            function render() {
+                ctx.save();
+
+                if (state.screenShake > 0.1) {
+                    const sx = (Math.random() - 0.5) * state.screenShake;
+                    const sy = (Math.random() - 0.5) * state.screenShake;
+                    ctx.translate(sx, sy);
+                    state.screenShake *= 0.88;
+                }
+
+                drawGridAndChamber();
+
+                if (state.gore) {
+                    for (let i = 0; i < world.bloodStains.length; i++) {
+                        const st = world.bloodStains[i];
+                        ctx.fillStyle = `rgba(153, 27, 27, ${st.alpha})`;
+                        ctx.fillRect(st.x - st.w / 2, st.y - 2, st.w, 3);
+                    }
+                }
+
+                for (let i = 0; i < world.constraints.length; i++) {
+                    const c = world.constraints[i];
+                    if (c.isWeld) {
+                        ctx.strokeStyle = '#f59e0b';
+                        ctx.lineWidth = 2.5;
+                        ctx.setLineDash([4, 3]);
+                        ctx.beginPath();
+                        ctx.moveTo(c.n1.x, c.n1.y);
+                        ctx.lineTo(c.n2.x, c.n2.y);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                }
+
+                for (let i = 0; i < world.props.length; i++) {
+                    world.props[i].draw(ctx);
+                }
+
+                for (let i = 0; i < world.ragdolls.length; i++) {
+                    world.ragdolls[i].draw(ctx);
+                }
+
+                for (let i = 0; i < world.bullets.length; i++) {
+                    const b = world.bullets[i];
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(b.prevX, b.prevY);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.stroke();
+                }
+
+                for (let i = 0; i < world.particles.length; i++) {
+                    const p = world.particles[i];
+                    if (p.isBlood && !state.gore) continue;
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                for (let i = 0; i < world.shockwaves.length; i++) {
+                    const sw = world.shockwaves[i];
+                    ctx.strokeStyle = sw.color;
+                    ctx.globalAlpha = Math.max(0, sw.alpha);
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+
+                if (state.tool === 'grab' && state.grabbedNode && state.mouse.down) {
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(state.grabbedNode.x, state.grabbedNode.y);
+                    ctx.lineTo(state.mouse.x, state.mouse.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.fillStyle = '#60a5fa';
+                    ctx.beginPath();
+                    ctx.arc(state.grabbedNode.x, state.grabbedNode.y, 4.5, 0, Math.PI * 2);
+                    ctx.arc(state.mouse.x, state.mouse.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (state.tool === 'weld' && state.weldFirstNode) {
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(state.weldFirstNode.x, state.weldFirstNode.y);
+                    ctx.lineTo(state.mouse.x, state.mouse.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                if (state.tool === 'pistol' || state.tool === 'shotgun') {
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(state.mouse.x, state.mouse.y, 12, 0, Math.PI * 2);
+                    ctx.moveTo(state.mouse.x - 18, state.mouse.y);
+                    ctx.lineTo(state.mouse.x + 18, state.mouse.y);
+                    ctx.moveTo(state.mouse.x, state.mouse.y - 18);
+                    ctx.lineTo(state.mouse.x, state.mouse.y + 18);
+                    ctx.stroke();
+                }
+
+                for (let i = 0; i < world.floatingTexts.length; i++) {
+                    const ft = world.floatingTexts[i];
+                    ctx.font = 'bold 11px JetBrains Mono';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = ft.color;
+                    ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+                    ctx.fillText(ft.text, ft.x, ft.y);
+                }
+                ctx.globalAlpha = 1;
+
+                if (state.flashAlpha > 0.01) {
+                    ctx.fillStyle = `rgba(255, 247, 237, ${state.flashAlpha})`;
+                    ctx.fillRect(0, 0, width, height);
+                    state.flashAlpha *= 0.84;
+                }
+
+                ctx.restore();
+            }
+
+            function handleToolPress(x, y) {
+                const t = state.tool;
+
+                if (t === 'grab') {
+                    state.grabbedNode = findClosestNode(x, y, 42);
+                } else if (t === 'spawn_dummy') {
+                    new Ragdoll(x, y);
+                } else if (t === 'spawn_crate') {
+                    new Prop('crate', x, y);
+                } else if (t === 'spawn_barrel') {
+                    new Prop('barrel', x, y);
+                } else if (t === 'spawn_anvil') {
+                    new Prop('anvil', x, y);
+                } else if (t === 'spawn_saw') {
+                    new Prop('saw', x, y);
+                } else if (t === 'spawn_spikes') {
+                    new Prop('spikes', x, y);
+                } else if (t === 'spawn_spring') {
+                    new Prop('spring', x, y);
+                } else if (t === 'pistol') {
+                    const originX = x > width * 0.5 ? WALL_MARGIN + 20 : width - WALL_MARGIN - 20;
+                    const originY = y;
+                    const angle = Math.atan2(y - originY, x - originX);
+                    fireBullet(originX, originY, angle, 2200, 38, 36);
+                    state.screenShake = Math.max(state.screenShake, 4);
+                } else if (t === 'shotgun') {
+                    const originX = x > width * 0.5 ? WALL_MARGIN + 20 : width - WALL_MARGIN - 20;
+                    const originY = y;
+                    const baseAngle = Math.atan2(y - originY, x - originX);
+                    for (let i = 0; i < 7; i++) {
+                        const spread = (Math.random() - 0.5) * 0.16;
+                        fireBullet(originX, originY, baseAngle + spread, 1950 + Math.random() * 250, 22, 24);
+                    }
+                    state.screenShake = Math.max(state.screenShake, 9);
+                } else if (t === 'freeze') {
+                    const n = findClosestNode(x, y, 40);
+                    if (n) {
+                        const targetState = !n.frozen;
+                        if (n.ragdoll) {
+                            Object.values(n.ragdoll.nodes).forEach(limb => limb.frozen = targetState);
+                        } else if (n.prop) {
+                            n.prop.nodes.forEach(pn => pn.frozen = targetState);
+                        } else {
+                            n.frozen = targetState;
+                        }
+                        showToast(targetState ? 'Object Frozen' : 'Object Unfrozen');
+                    }
+                } else if (t === 'weld') {
+                    const n = findClosestNode(x, y, 36);
+                    if (!state.weldFirstNode) {
+                        if (n) {
+                            state.weldFirstNode = n;
+                            showToast('Select second point or same point to pin');
+                        }
+                    } else {
+                        if (n && n !== state.weldFirstNode) {
+                            const c = new Constraint(state.weldFirstNode, n, Math.hypot(n.x - state.weldFirstNode.x, n.y - state.weldFirstNode.y), 0.95, {
+                                visible: true,
+                                isWeld: true
+                            });
+                            world.constraints.push(c);
+                            showToast('Objects Welded');
+                        } else {
+                            state.weldFirstNode.pinned = !state.weldFirstNode.pinned;
+                            showToast(state.weldFirstNode.pinned ? 'Pinned to Background' : 'Unpinned');
+                        }
+                        state.weldFirstNode = null;
+                    }
+                } else if (t === 'activate') {
+                    const n = findClosestNode(x, y, 48);
+                    if (n && n.prop) {
+                        n.prop.activate();
+                    } else if (n && n.ragdoll) {
+                        n.applyImpulse((Math.random() - 0.5) * 90, -85);
+                        n.ragdoll.damage(18, n);
+                        world.shockwaves.push({ x: n.x, y: n.y, r: 5, maxR: 40, alpha: 0.9, color: '#38bdf8' });
+                        showToast('Defibrillator Shock!');
+                    }
+                } else if (t === 'delete') {
+                    const n = findClosestNode(x, y, 38);
+                    if (n) {
+                        if (n.ragdoll) removeRagdoll(n.ragdoll);
+                        else if (n.prop) removeProp(n.prop);
+                    }
+                }
+            }
+
+            function getPointerPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: Math.max(WALL_MARGIN + 10, Math.min(width - WALL_MARGIN - 10, clientX - rect.left)),
+                    y: Math.max(WALL_MARGIN + 10, Math.min(height - WALL_MARGIN - 10, clientY - rect.top))
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 2) {
+                    state.weldFirstNode = null;
+                    return;
+                }
+                const pos = getPointerPos(e);
+                state.mouse.x = pos.x;
+                state.mouse.y = pos.y;
+                state.mouse.down = true;
+                handleToolPress(pos.x, pos.y);
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                const pos = getPointerPos(e);
+                state.mouse.prevX = state.mouse.x;
+                state.mouse.prevY = state.mouse.y;
+                state.mouse.x = pos.x;
+                state.mouse.y = pos.y;
+
+                if (state.mouse.down && state.tool === 'delete') {
+                    const n = findClosestNode(pos.x, pos.y, 32);
+                    if (n) {
+                        if (n.ragdoll) removeRagdoll(n.ragdoll);
+                        else if (n.prop) removeProp(n.prop);
+                    }
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.mouse.down = false;
+                state.grabbedNode = null;
+            });
+
+            canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const pos = getPointerPos(e);
+                state.mouse.x = pos.x;
+                state.mouse.y = pos.y;
+                state.mouse.down = true;
+                handleToolPress(pos.x, pos.y);
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const pos = getPointerPos(e);
+                state.mouse.x = pos.x;
+                state.mouse.y = pos.y;
+            }, { passive: false });
+
+            window.addEventListener('touchend', () => {
+                state.mouse.down = false;
+                state.grabbedNode = null;
+            });
+
+            const toolButtons = document.querySelectorAll('.tool-btn');
+            const hudTool = document.getElementById('hud-tool');
+
+            function selectTool(toolName) {
+                state.tool = toolName;
+                state.weldFirstNode = null;
+                state.grabbedNode = null;
+                toolButtons.forEach(btn => {
+                    const active = btn.dataset.tool === toolName;
+                    btn.classList.toggle('active', active);
+                    if (active) {
+                        hudTool.textContent = btn.querySelector('span').textContent.toUpperCase();
+                    }
+                });
+            }
+
+            toolButtons.forEach(btn => {
+                btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+            });
+
+            const btnPlay = document.getElementById('btn-play');
+            const playLabel = document.getElementById('play-label');
+            const simDot = document.getElementById('sim-dot');
+
+            function togglePause() {
+                state.paused = !state.paused;
+                btnPlay.classList.toggle('active', !state.paused);
+                simDot.classList.toggle('paused', state.paused);
+                playLabel.textContent = state.paused ? 'Paused' : 'Running';
+            }
+            btnPlay.addEventListener('click', togglePause);
+
+            const btnSlowMo = document.getElementById('btn-slowmo');
+            function toggleSlowMo() {
+                state.slowMo = !state.slowMo;
+                btnSlowMo.classList.toggle('active', state.slowMo);
+                showToast(state.slowMo ? 'Slow Motion: 0.25x' : 'Normal Speed: 1.0x');
+            }
+            btnSlowMo.addEventListener('click', toggleSlowMo);
+
+            const btnGravity = document.getElementById('btn-gravity');
+            const gravLabel = document.getElementById('grav-label');
+            btnGravity.addEventListener('click', () => {
+                state.gravityMode = (state.gravityMode + 1) % state.gravityModes.length;
+                const mode = state.gravityModes[state.gravityMode];
+                gravLabel.textContent = `Gravity: ${mode.name}`;
+                showToast(`Gravity set to ${mode.name}`);
+            });
+
+            const btnBlood = document.getElementById('btn-blood');
+            const bloodLabel = document.getElementById('blood-label');
+            btnBlood.addEventListener('click', () => {
+                state.gore = !state.gore;
+                btnBlood.classList.toggle('active', state.gore);
+                bloodLabel.textContent = state.gore ? 'Gore: ON' : 'Gore: OFF';
+            });
+
+            document.getElementById('btn-clear').addEventListener('click', () => {
+                world.nodes.length = 0;
+                world.constraints.length = 0;
+                world.ragdolls.length = 0;
+                world.props.length = 0;
+                world.bullets.length = 0;
+                world.particles.length = 0;
+                world.bloodStains.length = 0;
+                world.shockwaves.length = 0;
+                state.grabbedNode = null;
+                state.weldFirstNode = null;
+                showToast('Chamber Cleared');
+            });
+
+            window.addEventListener('keydown', (e) => {
+                const k = e.key.toLowerCase();
+                if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+                else if (k === 'g') toggleSlowMo();
+                else if (k === '1') selectTool('grab');
+                else if (k === '2') selectTool('activate');
+                else if (k === '3') selectTool('weld');
+                else if (k === '4') selectTool('freeze');
+                else if (k === '5') selectTool('pistol');
+                else if (k === '6') selectTool('shotgun');
+                else if (k === 'q') {
+                    new Ragdoll(state.mouse.x, state.mouse.y);
+                }
+                else if (k === 'x') selectTool('delete');
+                else if (k === 'c') document.getElementById('btn-clear').click();
+            });
+
+            new Ragdoll(width * 0.45, height * 0.55);
+            new Prop('crate', width * 0.62, height * 0.65);
+            new Prop('barrel', width * 0.62, height * 0.48);
+
+            let lastTime = performance.now();
+            let fpsCounter = 0;
+            let fpsTimer = 0;
+            const hudBodies = document.getElementById('hud-bodies');
+            const hudFps = document.getElementById('hud-fps');
+
+            function loop(now) {
+                const rawDt = Math.min((now - lastTime) / 1000, 0.033);
+                lastTime = now;
+
+                fpsCounter++;
+                fpsTimer += rawDt;
+                if (fpsTimer >= 0.5) {
+                    hudFps.textContent = Math.round(fpsCounter / fpsTimer);
+                    hudBodies.textContent = world.ragdolls.length + world.props.length;
+                    fpsCounter = 0;
+                    fpsTimer = 0;
+                }
+
+                if (!state.paused) {
+                    const simDt = (state.slowMo ? 0.25 : 1.0) * (1 / 60);
+                    stepPhysics(simDt);
+                }
+
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            window.onload = () => {
+                requestAnimationFrame(loop);
+            };
+        })();
+    </script>
+</body>
+</html>
